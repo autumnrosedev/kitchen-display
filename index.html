@@ -53,13 +53,16 @@
   .empty { font-size: 20px; color: var(--muted); padding: 0 6px; line-height: 1.4; }
 
   /* Timer chips, shown on the home screen and in a recipe */
-  .chip { display: flex; align-items: center; background: var(--card); border-radius: 16px; padding: 8px 8px 8px 20px;
+  .chip { display: flex; align-items: center; background: var(--card); border-radius: 16px; padding: 8px 8px 8px 18px;
     margin-bottom: 10px; text-align: left; }
-  .chip .lbl { flex: 1 1 auto; min-width: 0; font-size: 20px; color: var(--muted); white-space: nowrap; overflow: hidden;
+  .chip .info { flex: 1 1 auto; min-width: 0; margin-right: 8px; }
+  .chip .lbl { display: block; font-size: 17px; color: var(--muted); white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
-  .chip .left { font-size: 40px; font-weight: 300; font-variant-numeric: tabular-nums; margin: 0 14px; white-space: nowrap; }
-  .chip button { min-width: 64px; height: 56px; border-radius: 12px; font-size: 21px; font-weight: 600;
+  .chip .left { display: block; font-size: 40px; line-height: 1.1; font-weight: 300; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip button { min-width: 70px; height: 64px; border-radius: 14px; font-size: 24px; font-weight: 700;
     background: var(--card-press); margin-left: 6px; }
+  .chip button.x { min-width: 56px; background: transparent; color: var(--muted); font-size: 30px; font-weight: 400; margin-left: 10px; }
+  .chip.rang button.adj { display: none; }
   .chip button:active { background: var(--line); }
   .chip.soon .left { color: var(--accent); }
   .chip.rang { background: #5a2418; }
@@ -79,7 +82,8 @@
   .recipe-timers { display: none; padding: 10px 20px 0; border-bottom: 1px solid var(--line); }
   .recipe-timers.on { display: flex; flex-wrap: wrap; }
   .recipe-timers .chip { margin-right: 10px; }
-  .recipe-timers .chip .left { font-size: 32px; }
+  .recipe-timers .chip .left { font-size: 34px; }
+  .recipe-timers .chip .lbl { max-width: 200px; }
   .cols { flex: 1 1 0; min-height: 0; display: flex; }
   .col { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
   .col.ing { flex: 0 0 36%; border-right: 1px solid var(--line); }
@@ -117,8 +121,17 @@
   .sheet.open { display: flex; }
   .panel { background: var(--panel); border-radius: 24px; padding: 26px; width: 620px; max-width: 92vw; text-align: center; }
   .panel h4 { font-size: 30px; margin-bottom: 18px; }
+  .dial { display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+  .dial button { width: 84px; height: 84px; margin: 0 5px; border-radius: 50%; background: var(--card); font-size: 26px; font-weight: 700; }
+  .dial button:active { background: var(--card-press); }
+  .dial .val { min-width: 170px; font-size: 52px; font-weight: 300; font-variant-numeric: tabular-nums; margin: 0 8px; white-space: nowrap; }
+  .dial .val small { display: block; font-size: 18px; color: var(--muted); font-weight: 400; }
+  .start { font-size: 28px; font-weight: 700; background: var(--accent); color: var(--accent-ink); border-radius: 16px;
+    padding: 18px 0; width: 100%; max-width: 420px; margin-bottom: 22px; }
+  .start:active { opacity: 0.8; }
+  .or { font-size: 17px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
   .presets { display: flex; flex-wrap: wrap; justify-content: center; }
-  .presets button { width: 128px; height: 92px; margin: 6px; border-radius: 16px; background: var(--card);
+  .presets button { width: 128px; height: 80px; margin: 6px; border-radius: 16px; background: var(--card);
     font-size: 34px; font-weight: 600; }
   .presets button small { display: block; font-size: 16px; font-weight: 400; color: var(--muted); }
   .presets button:active { background: var(--card-press); }
@@ -185,6 +198,15 @@
 <div class="sheet" id="timerSheet">
   <div class="panel">
     <h4 id="sheetTitle">New timer</h4>
+    <div class="dial">
+      <button type="button" data-step="-5">&minus;5</button>
+      <button type="button" data-step="-1">&minus;1</button>
+      <div class="val"><span id="dialVal"></span><small id="dialUnit"></small></div>
+      <button type="button" data-step="1">+1</button>
+      <button type="button" data-step="5">+5</button>
+    </div>
+    <button class="start" id="dialStart" type="button">Start</button>
+    <div class="or">Or tap one to start now</div>
     <div class="presets" id="presets"></div>
     <button class="cancel" id="sheetCancel" type="button">Cancel</button>
   </div>
@@ -244,9 +266,12 @@
     drawTimers();
   }
 
-  function plusMinute(id) {
+  /* Add or take away minutes. Taking away never goes below 10 seconds, so an extra tap cannot set off the alarm. */
+  function adjust(id, minutes) {
+    var now = Date.now();
     timers.forEach(function (t) {
-      if (t.id === id) { t.end = Math.max(t.end, Date.now()) + 60000; t.rang = false; }
+      if (t.id !== id || t.rang) { return; }
+      t.end = Math.max(now + 10000, t.end + minutes * 60000);
     });
     save();
     drawTimers();
@@ -260,23 +285,32 @@
 
   function chip(t) {
     var box = document.createElement("div");
+    var info = document.createElement("div");
     var lbl = document.createElement("span");
     var time = document.createElement("span");
-    var plus = document.createElement("button");
     var x = document.createElement("button");
     box.className = "chip";
+    info.className = "info";
     lbl.className = "lbl";
     time.className = "left";
     lbl.textContent = t.label;
-    plus.type = x.type = "button";
-    plus.textContent = "+1";
+    info.appendChild(lbl);
+    info.appendChild(time);
+    box.appendChild(info);
+    [-1, 1, 5].forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "adj";
+      b.textContent = (n < 0 ? "−" : "+") + Math.abs(n);
+      b.setAttribute("aria-label", (n < 0 ? "Take away " : "Add ") + Math.abs(n) + " minute" + (Math.abs(n) > 1 ? "s" : ""));
+      b.addEventListener("click", function () { adjust(t.id, n); });
+      box.appendChild(b);
+    });
+    x.type = "button";
+    x.className = "x";
     x.textContent = "×";
     x.setAttribute("aria-label", "Cancel timer");
-    plus.addEventListener("click", function () { plusMinute(t.id); });
     x.addEventListener("click", function () { removeTimer(t.id); });
-    box.appendChild(lbl);
-    box.appendChild(time);
-    box.appendChild(plus);
     box.appendChild(x);
     box.setAttribute("data-id", t.id);
     return box;
@@ -364,9 +398,27 @@
     }
   }
 
-  var sheetLabel = null;
+  var sheetLabel = null, dialMin = 10;
+  function showDial() {
+    var h = Math.floor(dialMin / 60), m = dialMin % 60;
+    el("dialVal").textContent = h ? h + ":" + two(m) : dialMin;
+    el("dialUnit").textContent = h ? "hours" : (dialMin === 1 ? "minute" : "minutes");
+  }
+  function startTimer(m) {
+    addTimer(m, sheetLabel ? sheetLabel + ", " + m + " min" : null);
+    closeSheet();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".dial button"), function (b) {
+    b.addEventListener("click", function () {
+      dialMin = Math.min(600, Math.max(1, dialMin + (+b.getAttribute("data-step"))));
+      showDial();
+    });
+  });
+  el("dialStart").addEventListener("click", function () { startTimer(dialMin); });
   function openSheet(label) {
     sheetLabel = label || null;
+    dialMin = 10;
+    showDial();
     el("sheetTitle").textContent = label ? "Timer for " + label : "New timer";
     el("timerSheet").className = "sheet open";
   }
@@ -379,10 +431,7 @@
     b.appendChild(document.createTextNode(m === 60 ? "1" : m));
     unit.textContent = m === 60 ? "hour" : (m === 1 ? "minute" : "minutes");
     b.appendChild(unit);
-    b.addEventListener("click", function () {
-      addTimer(m, sheetLabel ? sheetLabel + ", " + m + " min" : null);
-      closeSheet();
-    });
+    b.addEventListener("click", function () { startTimer(m); });
     el("presets").appendChild(b);
   });
 
