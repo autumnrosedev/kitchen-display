@@ -1,6 +1,6 @@
 /* Keeps a copy of the page so it still opens when the Wi-Fi is down.
    It always tries the network first, so changes show up on the next reload. */
-var CACHE = "kitchen-v1";
+var CACHE = "kitchen-v2";
 var FILES = ["./", "index.html", "recipes.js", "icon.png"];
 
 self.addEventListener("install", function (e) {
