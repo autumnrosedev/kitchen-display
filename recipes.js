@@ -1,5 +1,6 @@
 /* Your recipes. Edit this list to change what shows on the iPad.
    A full recipe has ingredients and steps. It opens right on the page.
+   A step that says a time, like "20 minutes" or "1 hour", gets a timer button.
    A link has a url. It opens in Safari.
    Keep the commas between entries, and put quotes around all text.
    Everything here is public once the page is online. */
