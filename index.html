@@ -63,6 +63,8 @@
     background: var(--card-press); margin-left: 6px; }
   .chip button.x { min-width: 56px; background: transparent; color: var(--muted); font-size: 30px; font-weight: 400; margin-left: 10px; }
   .chip.rang button.adj { display: none; }
+  .chip button.adj, .dial button { line-height: 1; }
+  .chip button.adj small, .dial button small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); margin-top: 3px; }
   .chip button:active { background: var(--line); }
   .chip.soon .left { color: var(--accent); }
   .chip.rang { background: #5a2418; }
@@ -199,11 +201,11 @@
   <div class="panel">
     <h4 id="sheetTitle">New timer</h4>
     <div class="dial">
-      <button type="button" data-step="-5">&minus;5</button>
-      <button type="button" data-step="-1">&minus;1</button>
+      <button type="button" data-step="-5">&minus;5<small>min</small></button>
+      <button type="button" data-step="-1">&minus;1<small>min</small></button>
       <div class="val"><span id="dialVal"></span><small id="dialUnit"></small></div>
-      <button type="button" data-step="1">+1</button>
-      <button type="button" data-step="5">+5</button>
+      <button type="button" data-step="1">+1<small>min</small></button>
+      <button type="button" data-step="5">+5<small>min</small></button>
     </div>
     <button class="start" id="dialStart" type="button">Start</button>
     <div class="or">Or tap one to start now</div>
@@ -301,7 +303,7 @@
       var b = document.createElement("button");
       b.type = "button";
       b.className = "adj";
-      b.textContent = (n < 0 ? "−" : "+") + Math.abs(n);
+      b.innerHTML = (n < 0 ? "&minus;" : "+") + Math.abs(n) + "<small>min</small>";
       b.setAttribute("aria-label", (n < 0 ? "Take away " : "Add ") + Math.abs(n) + " minute" + (Math.abs(n) > 1 ? "s" : ""));
       b.addEventListener("click", function () { adjust(t.id, n); });
       box.appendChild(b);
